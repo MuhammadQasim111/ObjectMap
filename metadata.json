@@ -1,0 +1,5 @@
+{
+  "name": "Visual Object Intelligence & Nearby Shop Finder",
+  "description": "Identify objects using AI and find nearby shops that sell them using OpenStreetMap.",
+  "requestFramePermissions": ["camera", "geolocation"]
+}
