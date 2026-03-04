@@ -133,12 +133,50 @@ export default function App() {
   const findShops = async (objectName: string, location: { lat: number; lng: number }) => {
     setIsLoadingShops(true);
     try {
-      const response = await axios.post('/api/shops', {
-        objectName,
-        lat: location.lat,
-        lng: location.lng
-      });
-      setShops(response.data.shops);
+      const radius = 5000; // 5km
+      const overpassUrl = "https://overpass-api.de/api/interpreter";
+      const query = `
+        [out:json][timeout:25];
+        (
+          node["shop"](around:${radius},${location.lat},${location.lng});
+          way["shop"](around:${radius},${location.lat},${location.lng});
+          relation["shop"](around:${radius},${location.lat},${location.lng});
+        );
+        out body;
+        >;
+        out skel qt;
+      `;
+
+      const response = await axios.post(overpassUrl, `data=${encodeURIComponent(query)}`);
+      const elements = response.data.elements || [];
+
+      const deg2rad = (deg: number) => deg * (Math.PI / 180);
+      const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+        const R = 6371;
+        const dLat = deg2rad(lat2 - lat1);
+        const dLon = deg2rad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+      };
+
+      const foundShops = elements
+        .filter((e: any) => e.tags && e.tags.name)
+        .map((e: any) => ({
+          id: e.id,
+          name: e.tags.name,
+          lat: e.lat || (e.center ? e.center.lat : null),
+          lng: e.lon || (e.center ? e.center.lon : null),
+          type: e.tags.shop,
+          distance: calculateDistance(location.lat, location.lng, e.lat || (e.center ? e.center.lat : 0), e.lon || (e.center ? e.center.lon : 0))
+        }))
+        .filter((s: any) => s.lat && s.lng)
+        .sort((a: any, b: any) => a.distance - b.distance)
+        .slice(0, 15);
+
+      setShops(foundShops);
     } catch (err) {
       console.error("Shop Search Error:", err);
       setError("Failed to find nearby shops.");
