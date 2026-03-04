@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Camera, Upload, Search, MapPin, RefreshCw, AlertCircle, Sparkles, ChevronRight, Store, Info, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import axios from 'axios';
 import CameraView from './components/CameraView';
 import ImageUpload from './components/ImageUpload';
@@ -78,6 +78,7 @@ export default function App() {
         },
         config: {
           responseMimeType: "application/json",
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseSchema: {
             type: Type.OBJECT,
             properties: {
@@ -136,7 +137,7 @@ export default function App() {
       const radius = 5000; // 5km
       const overpassUrl = "https://overpass-api.de/api/interpreter";
       const query = `
-        [out:json][timeout:25];
+        [out:json][timeout:10];
         (
           node["shop"](around:${radius},${location.lat},${location.lng});
           way["shop"](around:${radius},${location.lat},${location.lng});
